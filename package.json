@@ -1,6 +1,6 @@
 {
   "name": "codex-acode",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Install and launch Codex CLI in Acode's Alpine terminal",
   "main": "src/main.ts",
   "repository": "https://github.com/RightFix/codex-acode.git",

@@ -1,6 +1,7 @@
 import plugin from '../plugin.json';
 import { CodexInstaller, getExecutor, selectInstallCommand, PATH_EXPORT_COMMAND, buildVersionCommand, buildDiagnosticsCommand, type InstallMode } from './installer';
 import { InstallPageUI, type PageLike, type ActionStackLike } from './ui/installPage';
+import { buildRunCommand } from './runtime';
 import {
   createSettingsList,
   getEnvironmentLines,
@@ -495,7 +496,7 @@ class CodexPlugin {
       for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
       const cwd = this.getProjectDir();
       if (cwd) await terminal.write(term.id, `cd "${cwd}"\r\n`);
-      await terminal.write(term.id, 'codex\r\n');
+      await terminal.write(term.id, `${buildRunCommand('codex', '')}\r\n`);
     } catch (error) {
       alert('Error', String(error));
     }
@@ -510,7 +511,7 @@ class CodexPlugin {
     try {
       const term = await terminal.create({ name: 'Codex Auth Status' });
       for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
-      await terminal.write(term.id, 'codex login status\r\n');
+      await terminal.write(term.id, `${buildRunCommand('codex', 'login status')}\r\n`);
     } catch (error) {
       alert('Error', String(error));
     }
