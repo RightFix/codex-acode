@@ -3,7 +3,6 @@ import { CodexInstaller, getExecutor, type InstallMode, INSTALL_COMMAND, DIAGNOS
 import { InstallPageUI, type PageLike, type ActionStackLike } from './ui/installPage';
 import {
   createSettingsList,
-  getEnvironmentLines,
   saveSetting,
   type PluginContext,
   type PluginSettings,
@@ -471,10 +470,6 @@ class CodexPlugin {
     }
   }
 
-  private async terminalPrefix(): Promise<string[]> {
-    return [...(await getEnvironmentLines(pluginContext))];
-  }
-
   async openCodex(): Promise<void> {
     const version = await this.installer.getInstalledVersion().catch(() => null);
     if (!version) {
@@ -484,7 +479,6 @@ class CodexPlugin {
     }
     try {
       const term = await terminal.create({ name: 'Codex' });
-      for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
       const cwd = this.getProjectDir();
       if (cwd) await terminal.write(term.id, `cd "${cwd}"\r\n`);
       await terminal.write(term.id, `${buildRunCommand('')}\r\n`);
@@ -501,7 +495,6 @@ class CodexPlugin {
     }
     try {
       const term = await terminal.create({ name: 'Codex Auth Status' });
-      for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
       await terminal.write(term.id, `${buildRunCommand('login status')}\r\n`);
     } catch (error) {
       alert('Error', String(error));
