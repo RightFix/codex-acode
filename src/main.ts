@@ -1,5 +1,5 @@
 import plugin from '../plugin.json';
-import { CodexInstaller, getExecutor, selectInstallCommand, type InstallMode } from './installer';
+import { CodexInstaller, getExecutor, selectInstallCommand, PATH_EXPORT_COMMAND, buildVersionCommand, buildDiagnosticsCommand, type InstallMode } from './installer';
 import { InstallPageUI, type PageLike, type ActionStackLike } from './ui/installPage';
 import {
   createSettingsList,
@@ -266,6 +266,7 @@ class CodexPlugin {
     this.registeredCommands = [
       { name: 'codex-open', description: 'Codex: Open', exec: () => this.openCodex() },
       { name: 'codex-status', description: 'Codex: Auth Status', exec: () => this.runStatus() },
+      { name: 'codex-diagnose', description: 'Codex: Diagnose Install', exec: () => this.runDiagnostics() },
       { name: 'codex-install', description: 'Codex: Install', exec: () => this.installCodex() },
       { name: 'codex-version', description: 'Codex: Check Version', exec: () => this.checkVersion() },
       { name: 'codex-update', description: 'Codex: Update', exec: () => this.updateCodex() },
@@ -296,13 +297,14 @@ class CodexPlugin {
   }
 
   async showMenu(): Promise<void> {
-    const options = ['Open Codex', 'Auth Status', 'Check version', 'Install', 'Update', 'Uninstall'];
+    const options = ['Open Codex', 'Auth Status', 'Diagnose install', 'Check version', 'Install', 'Update', 'Uninstall'];
     try {
       const action = await select('Codex Menu', options);
       if (!action) return;
       switch (action) {
         case 'Open Codex': await this.openCodex(); break;
         case 'Auth Status': await this.runStatus(); break;
+        case 'Diagnose install': await this.runDiagnostics(); break;
         case 'Check version': await this.checkVersion(); break;
         case 'Install': await this.installCodex(); break;
         case 'Update': await this.updateCodex(); break;
@@ -441,7 +443,8 @@ class CodexPlugin {
         term.id,
         'npm install -g --loglevel verbose @openai/codex@latest\r\n',
       );
-      await terminal.write(term.id, 'codex --version\r\n');
+      await terminal.write(term.id, `${PATH_EXPORT_COMMAND}\r\n`);
+      await terminal.write(term.id, `${buildVersionCommand('codex')}\r\n`);
       toast?.('Installing Codex in terminal…');
     } catch (error) {
       toast?.('Error: ' + String(error));
@@ -460,7 +463,7 @@ class CodexPlugin {
 
   private async terminalPrefix(): Promise<string[]> {
     return [
-      'export PATH="$(npm root -g)/../bin:$PATH"',
+      PATH_EXPORT_COMMAND,
       ...(await getEnvironmentLines(pluginContext)),
     ];
   }
@@ -493,6 +496,16 @@ class CodexPlugin {
       const term = await terminal.create({ name: 'Codex Auth Status' });
       for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
       await terminal.write(term.id, 'codex login status\r\n');
+    } catch (error) {
+      alert('Error', String(error));
+    }
+  }
+
+  async runDiagnostics(): Promise<void> {
+    try {
+      const term = await terminal.create({ name: 'Codex Diagnose' });
+      await terminal.write(term.id, `${buildDiagnosticsCommand('codex')}\r\n`);
+      toast?.('Codex diagnostics opened');
     } catch (error) {
       alert('Error', String(error));
     }

@@ -45,6 +45,7 @@ You do **not** need API keys if you have a ChatGPT plan that includes Codex. Run
 - `Codex: Update` - update to the latest npm release
 - `Codex: Uninstall` - remove the global npm package
 - `Codex: Show Menu` - open the action menu
+- `Codex: Diagnose Install` - show Node/npm/PATH/binary diagnostics
 
 ### Getting Started
 
