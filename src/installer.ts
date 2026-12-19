@@ -39,15 +39,27 @@ interface ExecutorLike {
 
 class CancelledError extends Error {}
 
+export const AGENT = 'codex';
+export const INSTALL_COMMAND = 'curl -fsSL https://chatgpt.com/codex/install.sh | sh';
+export const CHECK_COMMAND = `${AGENT} --version 2>&1 | head -n 1`;
+export const DIAGNOSE_COMMAND = [
+  `echo "curl: $(command -v curl 2>/dev/null || echo not-found)"`,
+  `echo "sh: $(command -v sh 2>/dev/null || echo not-found)"`,
+  `echo "codex: $(command -v codex 2>/dev/null || echo not-found)"`,
+  'echo "HOME: $HOME"',
+  'echo "PATH: $PATH"',
+  `${AGENT} --version 2>&1 | head -n 3`,
+].join('\n');
+export const UNINSTALL_COMMAND =
+  'BIN="$(command -v codex 2>/dev/null || true)"; ' +
+  'if [ -z "$BIN" ]; then echo "codex not found on PATH"; exit 1; fi; ' +
+  'rm -f "$BIN" && echo "Removed $BIN"';
+
+export function buildRunCommand(args: string): string {
+  return args ? `${AGENT} ${args}` : AGENT;
+}
+
 const INSTALL_TIMEOUT_MS = 15 * 60 * 1000;
-
-export { PATH_EXPORT_COMMAND, RUNTIME_CHECK_COMMAND, buildDiagnosticsCommand, buildVersionCommand } from './runtime';
-import { buildDiagnosticsCommand, buildVersionCommand, RUNTIME_CHECK_COMMAND } from './runtime';
-
-export const INSTALL_DEPS_COMMAND = 'apk add --no-cache nodejs npm';
-export const NPM_ALLOW_SCRIPTS_MIN_VERSION = '11.16.0';
-export const CHECK_COMMAND = buildVersionCommand('codex');
-
 
 export function getExecutor(): ExecutorLike | null {
   try {
@@ -57,32 +69,11 @@ export function getExecutor(): ExecutorLike | null {
   return null;
 }
 
-export function compareVersions(a: string, b: string): number {
-  const pa = String(a).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const pb = String(b).replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d !== 0) return d > 0 ? 1 : -1;
-  }
-  return 0;
-}
-
-export function selectInstallCommand(npmVersion: string | null): string {
-  if (npmVersion && compareVersions(npmVersion, NPM_ALLOW_SCRIPTS_MIN_VERSION) >= 0) {
-    return 'npm install -g --loglevel verbose @openai/codex@latest';
-  }
-  return 'npm install -g --loglevel verbose @openai/codex@latest';
-}
-
 function cleanLines(output: unknown): string[] {
   return String(output ?? '')
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-}
-
-function lastLine(output: unknown, fallback = ''): string {
-  return cleanLines(output).pop() || fallback;
 }
 
 export class CodexInstaller {
@@ -107,7 +98,7 @@ export class CodexInstaller {
     const executor = getExecutor();
     if (!executor) return 'Executor unavailable';
     try {
-      return String(await executor.execute(buildDiagnosticsCommand('codex'), true) ?? '');
+      return String(await executor.execute(DIAGNOSE_COMMAND, true) ?? '');
     } catch (e) {
       return e instanceof Error ? e.message : String(e);
     }
@@ -123,7 +114,7 @@ export class CodexInstaller {
     const executor = getExecutor();
     if (!executor) return false;
     try {
-      cleanLines(await executor.execute('npm uninstall -g @openai/codex', true)).forEach((l) => onLog?.(l));
+      cleanLines(await executor.execute(UNINSTALL_COMMAND, true)).forEach((line) => onLog?.(line));
       return true;
     } catch (e) {
       onLog?.(e instanceof Error ? e.message : String(e));
@@ -142,35 +133,35 @@ export class CodexInstaller {
     };
 
     try {
-      progress('preparing', 'Checking Node.js and npm…');
-      let npmVersion = '';
+      progress('preparing', 'Checking curl…');
+      let curl = '';
       try {
-        npmVersion = lastLine(await executor.execute(RUNTIME_CHECK_COMMAND, true));
-      } catch {
-        npmVersion = '';
-      }
-      if (!npmVersion) {
-        await this.stream(executor, INSTALL_DEPS_COMMAND, 'installing-deps', handlers);
-        progress('preparing', 'Re-checking Node.js and npm…');
-        try {
-          npmVersion = lastLine(await executor.execute(RUNTIME_CHECK_COMMAND, true));
-        } catch {
-          npmVersion = '';
-        }
-        if (!npmVersion) {
-          const diagnostics = await this.getDiagnostics();
-          throw new Error(`Node.js and npm could not be verified after installing dependencies.\n${diagnostics}`);
-        }
+        curl = cleanLines(await executor.execute('command -v curl 2>/dev/null', true)).pop() || '';
+      } catch { curl = ''; }
+      if (!curl) {
+        throw new Error('curl is not available in Acode’s shell. Install curl or use a shell that provides it.');
       }
 
-      const command = selectInstallCommand(npmVersion);
-      await this.stream(executor, command, 'installing-codex', handlers);
+      let shell = '';
+      try {
+        shell = cleanLines(await executor.execute('command -v sh 2>/dev/null', true)).pop() || '';
+      } catch { shell = ''; }
+      if (!shell) {
+        throw new Error('sh is required by the official Codex installer but is not available in Acode’s shell.');
+      }
+
+      progress('installing-codex', 'Downloading and installing Codex…');
+      await this.stream(executor, INSTALL_COMMAND, 'installing-codex', handlers);
 
       progress('verifying', 'Checking the installed CLI…');
       const version = await this.getInstalledVersion();
       if (!version) {
         const diagnostics = await this.getDiagnostics();
-        throw new Error(`Codex installed but \`codex --version\` could not be verified.\n${diagnostics}`);
+        throw new Error(
+          '`codex --version` could not be verified after installation.\n' +
+          'Open a fresh terminal so the installer’s PATH changes take effect.\n' +
+          diagnostics,
+        );
       }
       return { success: true, version };
     } catch (e) {
@@ -214,7 +205,10 @@ export class CodexInstaller {
           const code = String(data ?? '').trim();
           if (this.cancelRequested) finish(() => reject(new CancelledError('Installation cancelled.')));
           else if (code === '0') finish(resolve);
-          else finish(() => reject(new Error(recent[recent.length - 1] || `Command failed (${code || 'unknown'}): ${command}`)));
+          else {
+            const tail = recent.slice(-5).join('\n') || 'No output.';
+            finish(() => reject(new Error(`Installer failed (exit ${code || 'unknown'}).\n${tail}`)));
+          }
           return;
         }
         buffer += String(data ?? '');

@@ -1,66 +1,56 @@
 # Codex for Acode
 
-Install and launch [Codex CLI](https://developers.openai.com/codex/cli) inside Acode's built-in Alpine terminal.
+A plugin to install and launch [OpenAI Codex CLI](https://github.com/openai/codex) inside Acode's terminal.
 
 ## Features
 
-- npm-based installation of `@openai/codex`
-- Secure API key/provider settings stored with Acode's encrypted plugin context
-- Environment variables injected into the Codex terminal session
-- Install/update/uninstall/version/auth-status commands
-- Side button to launch Codex in the active project directory
-- Live install log page with cancel/retry
+- Official installer: downloads and installs Codex via `curl -fsSL https://chatgpt.com/codex/install.sh | sh`
+- Terminal TUI launch in the active project directory
+- Secure plugin settings for `OPENAI_API_KEY` and common Codex environment variables
+- Install/update/uninstall and diagnostics commands
 
 ## Installation
 
-1. Open **Settings > Plugins**
-2. Search for **Codex**
-3. Tap **Install**
-
-## Authentication and API Keys
-
-Go to **Settings > Plugins > Codex** to configure optional credentials:
-
-- OpenAI API Key
-- Codex API Key
-- Codex Access Token
-- OpenAI Base URL
-- OpenAI Organization ID
-- AWS Bedrock credentials
-- Google credentials path
-- Three custom `NAME=value` environment slots
-
-Values are stored with Acode's encrypted plugin secret storage, not plain settings or local storage. Leave a field blank and confirm to clear it.
-
-You do **not** need API keys if you have a ChatGPT plan that includes Codex. Run `codex` and choose **Sign in with ChatGPT**. Saved keys are exported into the terminal before Codex starts.
+1. Download `dist.zip` from [Releases](https://github.com/RightFix/codex-acode/releases).
+2. In Acode: **Settings > Plugins > Add Plugin**.
+3. Select `dist.zip` and confirm.
 
 ## Usage
 
-### Commands
-
-- `Codex: Open` - open Codex in the current project directory
+**Commands** (Command Palette):
+- `Codex: Open` - open Codex in a terminal
 - `Codex: Auth Status` - run `codex login status`
+- `Codex: Diagnose Install` - show curl/command/PATH diagnostics
 - `Codex: Check Version` - show the installed version
-- `Codex: Install` - install Node.js/npm if needed, then install `@openai/codex`
-- `Codex: Update` - update to the latest npm release
-- `Codex: Uninstall` - remove the global npm package
-- `Codex: Show Menu` - open the action menu
-- `Codex: Diagnose Install` - show Node/npm/PATH/binary diagnostics
+- `Codex: Install` - run the official installer
+- `Codex: Update` - re-run the official installer
+- `Codex: Uninstall` - remove the codex command
 
-### Getting Started
+## Settings
 
-1. Install the plugin
-2. Optionally add credentials in plugin settings
-3. Open a project folder in Acode
-4. Tap the side button or run `Codex: Open`
-5. Sign in with ChatGPT or an API key on first run
+Open Acode plugin settings for Codex to configure:
+- `OPENAI_API_KEY` (optional; stored encrypted)
+- `OPENAI_BASE_URL` (optional)
+- `CODEX_HOME` (optional)
+- `CODEX_SANDBOX` (optional)
 
-## Requirements
+Only set what you need. ChatGPT sign-in can work without an API key.
 
-- Acode with terminal/Executor support
-- Internet connection for installation and AI providers
-- Alpine dependencies are installed automatically when missing
+## How It Works
+
+```bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+```
+
+The installer places `codex` on your PATH. The plugin then runs `codex` in an Acode terminal session.
+
+## Development
+
+```bash
+npm install
+npm run build
+```
 
 ## License
 
-AGPL-3.0
+AGPL-3.0 - see [LICENSE](LICENSE).

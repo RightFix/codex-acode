@@ -1,7 +1,6 @@
 import plugin from '../plugin.json';
-import { CodexInstaller, getExecutor, selectInstallCommand, PATH_EXPORT_COMMAND, buildVersionCommand, buildDiagnosticsCommand, type InstallMode } from './installer';
+import { CodexInstaller, getExecutor, type InstallMode, INSTALL_COMMAND, DIAGNOSE_COMMAND, UNINSTALL_COMMAND, buildRunCommand } from './installer';
 import { InstallPageUI, type PageLike, type ActionStackLike } from './ui/installPage';
-import { buildRunCommand } from './runtime';
 import {
   createSettingsList,
   getEnvironmentLines,
@@ -301,7 +300,7 @@ class CodexPlugin {
     this.autoInstalled = true;
     try {
       if (await this.installer.getInstalledVersion().catch(() => null)) return;
-      const confirmed = await confirm('Welcome!', 'Codex is not installed. Install it now with npm?');
+      const confirmed = await confirm('Welcome!', 'Codex is not installed. Install it now with the official installer?');
       if (!confirmed) {
         toast?.('Codex install skipped. Use Codex: Install anytime.');
         return;
@@ -331,7 +330,7 @@ class CodexPlugin {
 
   async installCodex(): Promise<void> {
     try {
-      const confirmed = await confirm('Install Codex?', 'This installs Alpine dependencies and the @openai/codex npm package. Requires internet.');
+      const confirmed = await confirm('Install Codex?', 'This downloads and installs Codex with its official installer. Requires internet.');
       if (!confirmed) return;
       await this.showInstaller('install');
     } catch (error) {
@@ -346,7 +345,7 @@ class CodexPlugin {
         alert('Codex', `Installed version: ${version}`);
         return;
       }
-      const confirmed = await confirm('Codex is not installed', 'Install it now with npm?');
+      const confirmed = await confirm('Codex is not installed', 'Install it now?');
       if (confirmed) await this.showInstaller('install');
     } catch (error) {
       toast?.('Error: ' + String(error));
@@ -355,7 +354,7 @@ class CodexPlugin {
 
   async updateCodex(): Promise<void> {
     try {
-      const confirmed = await confirm('Update Codex?', 'This runs npm install -g @openai/codex@latest.');
+      const confirmed = await confirm('Update Codex?', 'This re-runs the official Codex installer.');
       if (!confirmed) return;
       await this.showInstaller('update');
     } catch (error) {
@@ -366,7 +365,7 @@ class CodexPlugin {
   async uninstallCodex(): Promise<void> {
     let confirmed: boolean;
     try {
-      confirmed = await confirm('Uninstall Codex?', 'This removes the global npm package.');
+      confirmed = await confirm('Uninstall Codex?', 'This removes the codex command from your PATH. Other Codex files may remain.');
     } catch {
       return;
     }
@@ -454,13 +453,8 @@ class CodexPlugin {
   private async installViaTerminal(): Promise<void> {
     try {
       const term = await terminal.create({ name: 'Install Codex' });
-      await terminal.write(term.id, 'apk add --no-cache nodejs npm\r\n');
-      await terminal.write(
-        term.id,
-        'npm install -g --loglevel verbose @openai/codex@latest\r\n',
-      );
-      await terminal.write(term.id, `${PATH_EXPORT_COMMAND}\r\n`);
-      await terminal.write(term.id, `${buildVersionCommand('codex')}\r\n`);
+      await terminal.write(term.id, `${INSTALL_COMMAND}\r\n`);
+      await terminal.write(term.id, `${buildRunCommand('--version')}\r\n`);
       toast?.('Installing Codex in terminal…');
     } catch (error) {
       toast?.('Error: ' + String(error));
@@ -470,7 +464,7 @@ class CodexPlugin {
   private async uninstallViaTerminal(): Promise<void> {
     try {
       const term = await terminal.create({ name: 'Uninstall Codex' });
-      await terminal.write(term.id, 'npm uninstall -g @openai/codex\r\n');
+      await terminal.write(term.id, `${UNINSTALL_COMMAND}\r\n`);
       toast?.('Uninstalling Codex in terminal…');
     } catch (error) {
       toast?.('Uninstall failed: ' + String(error));
@@ -478,16 +472,13 @@ class CodexPlugin {
   }
 
   private async terminalPrefix(): Promise<string[]> {
-    return [
-      PATH_EXPORT_COMMAND,
-      ...(await getEnvironmentLines(pluginContext)),
-    ];
+    return [...(await getEnvironmentLines(pluginContext))];
   }
 
   async openCodex(): Promise<void> {
     const version = await this.installer.getInstalledVersion().catch(() => null);
     if (!version) {
-      const confirmed = await confirm('Codex is not installed', 'Install it now with npm?');
+      const confirmed = await confirm('Codex is not installed', 'Install it now?');
       if (confirmed) await this.showInstaller('install');
       return;
     }
@@ -496,7 +487,7 @@ class CodexPlugin {
       for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
       const cwd = this.getProjectDir();
       if (cwd) await terminal.write(term.id, `cd "${cwd}"\r\n`);
-      await terminal.write(term.id, `${buildRunCommand('codex', '')}\r\n`);
+      await terminal.write(term.id, `${buildRunCommand('')}\r\n`);
     } catch (error) {
       alert('Error', String(error));
     }
@@ -511,7 +502,7 @@ class CodexPlugin {
     try {
       const term = await terminal.create({ name: 'Codex Auth Status' });
       for (const line of await this.terminalPrefix()) await terminal.write(term.id, `${line}\r\n`);
-      await terminal.write(term.id, `${buildRunCommand('codex', 'login status')}\r\n`);
+      await terminal.write(term.id, `${buildRunCommand('login status')}\r\n`);
     } catch (error) {
       alert('Error', String(error));
     }
@@ -520,7 +511,7 @@ class CodexPlugin {
   async runDiagnostics(): Promise<void> {
     try {
       const term = await terminal.create({ name: 'Codex Diagnose' });
-      await terminal.write(term.id, `${buildDiagnosticsCommand('codex')}\r\n`);
+      await terminal.write(term.id, `${DIAGNOSE_COMMAND}\r\n`);
       toast?.('Codex diagnostics opened');
     } catch (error) {
       alert('Error', String(error));
@@ -573,4 +564,3 @@ if (win.acode) {
   });
 }
 
-export { selectInstallCommand };

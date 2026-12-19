@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Replace npm-based installation with the official Codex installer (`curl -fsSL https://chatgpt.com/codex/install.sh | sh`).
+- Use plain `codex` commands (no PATH guessing, no OS-specific paths).
+- Clear errors for missing curl/sh, installer failure, and post-install verification failure.
+- Diagnostics report `command -v`, `HOME`, and `PATH` only.
+
 ## 0.1.3
 
 - Fix verification when Node/npm are installed but not discoverable on PATH.

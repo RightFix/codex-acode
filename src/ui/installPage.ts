@@ -24,8 +24,8 @@ export interface InstallPageCallbacks {
 
 const PHASE_LABELS: Record<InstallPhase, string> = {
   preparing: 'Preparing…',
-  'installing-deps': 'Installing Alpine dependencies…',
-  'installing-codex': 'Installing Codex CLI with npm…',
+  'installing-deps': 'Downloading Codex…',
+  'installing-codex': 'Installing Codex with the official installer…',
   verifying: 'Verifying…',
   uninstalling: 'Uninstalling…',
   done: 'Complete',
