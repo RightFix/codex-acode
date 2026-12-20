@@ -1,4 +1,7 @@
 # Changelog
+## 0.2.2
+- Resolved installation  bug.
+- Release of stable version.
 
 ## 0.2.1
 
