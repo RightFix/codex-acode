@@ -1,4 +1,7 @@
 # Changelog
+## 0.2.3
+- Updated readme.
+
 ## 0.2.2
 - Resolved installation  bug.
 - Release of stable version.
